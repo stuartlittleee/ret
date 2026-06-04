@@ -41,3 +41,26 @@ chrome.runtime.onInstalled.addListener((details) => {
 logDebug("initializing variables...");
 tab_timestamps["system_init"] = Date.now();
 logDebug("initialization done.");
+
+// update the active timestamp for a tab
+function updateTabTimestamp(tabId) {
+  if (!tabId || tabId === chrome.tabs.TAB_ID_NONE) return;
+  tab_timestamps[tabId.toString()] = Date.now();
+  logDebug(`updated timestamp for tab ${tabId} to ${tab_timestamps[tabId.toString()]}`);
+}
+
+// listen when a user switches tabs
+chrome.tabs.onActivated.addListener((activeInfo) => {
+  logDebug("tab activated listener fired", activeInfo);
+  updateTabTimestamp(activeInfo.tabId);
+});
+
+// listen when a tab is updated (e.g. page finished loading)
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  // only update if the page is fully loaded or URL changed
+  if (changeInfo.status === "complete") {
+    logDebug(`tab ${tabId} finished loading, updating timestamp`);
+    updateTabTimestamp(tabId);
+  }
+});
+
