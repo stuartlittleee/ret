@@ -109,7 +109,20 @@ function getDecayStage(deltaMs, thresholdMinutes) {
 function checkTabDecayLoop() {
   chrome.storage.local.get(["decay_threshold_minutes", "global_enabled"], (settings) => {
     const enabled = settings.global_enabled !== false;
-    if (!enabled) return;
+    if (!enabled) {
+      // global toggle off: reset rot stage of all tabs to 0 immediately
+      chrome.tabs.query({}, (tabs) => {
+        tabs.forEach((tab) => {
+          if (!tab.url || tab.url.startsWith("chrome://") || tab.url.startsWith("edge://")) return;
+          chrome.tabs.sendMessage(tab.id, { action: "set_rot_stage", stage: 0 }, (response) => {
+            if (chrome.runtime.lastError) {
+              // content script not ready or page closed, that's fine
+            }
+          });
+        });
+      });
+      return;
+    }
 
     const threshold_min = settings.decay_threshold_minutes || DEFAULT_DECAY_THRESHOLD_MINUTES;
 
