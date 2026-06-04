@@ -53,14 +53,34 @@ function saveTimestampsToStorage() {
   });
 }
 
+// synchronize all open tabs to track them immediately
+function syncExistingTabs() {
+  chrome.tabs.query({}, (tabs) => {
+    tabs.forEach((tab) => {
+      if (tab.id && tab.url && !tab.url.startsWith("chrome://") && !tab.url.startsWith("edge://")) {
+        const tab_id_str = tab.id.toString();
+        if (!tab_timestamps[tab_id_str]) {
+          tab_timestamps[tab_id_str] = Date.now();
+        }
+      }
+    });
+    saveTimestampsToStorage();
+    logDebug("synchronized all open tabs on startup.");
+  });
+}
+
 // load timestamps from local storage on startup
 function loadTimestampsFromStorage() {
   chrome.storage.local.get(["tab_timestamps"], (result) => {
     if (chrome.runtime.lastError) {
       logDebug("error loading timestamps:", chrome.runtime.lastError);
-    } else if (result.tab_timestamps) {
-      tab_timestamps = result.tab_timestamps;
-      logDebug("restored tab timestamps from storage:", tab_timestamps);
+    } else {
+      if (result.tab_timestamps) {
+        tab_timestamps = result.tab_timestamps;
+        logDebug("restored tab timestamps from storage:", tab_timestamps);
+      }
+      // sync existing tabs now that storage was read
+      syncExistingTabs();
     }
   });
 }
