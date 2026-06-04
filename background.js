@@ -111,6 +111,16 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   }
 });
 
+// clean up tab tracking when it is closed
+chrome.tabs.onRemoved.addListener((tabId) => {
+  const tab_id_str = tabId.toString();
+  if (tab_timestamps[tab_id_str]) {
+    delete tab_timestamps[tab_id_str];
+    logDebug(`cleaned up closed tab ${tabId} from memory`);
+    saveTimestampsToStorage();
+  }
+});
+
 // calculate which stage a tab should be in based on elapsed time and threshold
 function getDecayStage(deltaMs, thresholdMinutes) {
   const thresholdMs = thresholdMinutes * 60 * 1000;
