@@ -144,3 +144,45 @@ function checkTabDecayLoop() {
 // run check every 5 seconds to respond quickly to settings
 setInterval(checkTabDecayLoop, 5000);
 
+// handle incoming messages from content scripts or settings popup
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  logDebug("received message in background:", message);
+
+  if (message.action === "reset_my_timestamp") {
+    if (sender.tab && sender.tab.id) {
+      updateTabTimestamp(sender.tab.id);
+      sendResponse({ status: "ok" });
+    }
+  } else if (message.action === "settings_updated") {
+    // refresh configurations and run immediate check
+    checkTabDecayLoop();
+    sendResponse({ status: "ok" });
+  } else if (message.action === "test_decay") {
+    // force active tab to decay to stage 3 for immediate demo
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0] && tabs[0].id) {
+        const tab_id_str = tabs[0].id.toString();
+        // set timestamp to 2 hours ago (guarantees stage 3 rot)
+        tab_timestamps[tab_id_str] = Date.now() - (2 * 60 * 60 * 1000);
+        saveTimestampsToStorage();
+        // check and push visual changes instantly
+        checkTabDecayLoop();
+      }
+    });
+    sendResponse({ status: "ok" });
+  } else if (message.action === "reset_all") {
+    // reset all tab timestamps
+    chrome.tabs.query({}, (tabs) => {
+      tabs.forEach((tab) => {
+        if (tab.id) {
+          tab_timestamps[tab.id.toString()] = Date.now();
+        }
+      });
+      saveTimestampsToStorage();
+      checkTabDecayLoop();
+    });
+    sendResponse({ status: "ok" });
+  }
+  return true; // async sendResponse
+});
+
