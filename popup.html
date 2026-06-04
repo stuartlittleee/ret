@@ -3,6 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <title>Tab Rot - Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0c1b;
+      --panel-bg: rgba(22, 18, 38, 0.7);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #ff5e62;
+      --accent-glow: rgba(255, 94, 98, 0.4);
+      --text: #eae6fd;
+      --text-muted: #8c82ab;
+      --success: #00f2fe;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      width: 320px;
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .deck-container {
+      background: linear-gradient(135deg, #16102b 0%, #0d0918 100%);
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    }
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+  </style>
+  <script src="popup.js" defer></script>
 </head>
 <body>
   <div class="deck-container">
