@@ -90,3 +90,50 @@ body.tab-rot-restoring-body {
   opacity: 0 !important;
   transition: opacity 0.4s ease-out !important;
 }
+
+/* shatter keyframe animations */
+@keyframes tab-rot-shatter-anim {
+  0% {
+    transform: scale(1) translate(0, 0) rotate(0deg);
+    opacity: 0.35;
+  }
+  15% {
+    transform: scale(1.05) translate(-10px, 5px) rotate(-1deg);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.3) translate(50px, -150px) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+@keyframes tab-rot-flash-anim {
+  0% {
+    background-color: rgba(255, 255, 255, 0.4);
+    opacity: 1;
+  }
+  100% {
+    background-color: rgba(255, 255, 255, 0);
+    opacity: 0;
+  }
+}
+
+/* apply shatter animation on trigger class */
+#tab-rot-overlay.tab-rot-shattering .tab-rot-cracks svg {
+  animation: tab-rot-shatter-anim 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+/* a flash layer inside overlay */
+.tab-rot-flash-overlay {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  z-index: 10 !important;
+}
+
+#tab-rot-overlay.tab-rot-shattering .tab-rot-flash-overlay {
+  animation: tab-rot-flash-anim 0.5s ease-out forwards !important;
+}
