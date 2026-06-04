@@ -91,6 +91,20 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   }
 });
 
+// calculate which stage a tab should be in based on elapsed time and threshold
+function getDecayStage(deltaMs, thresholdMinutes) {
+  const thresholdMs = thresholdMinutes * 60 * 1000;
+  
+  if (deltaMs >= thresholdMs) {
+    return 3; // Stage 3: Cracked
+  } else if (deltaMs >= (thresholdMs * 2) / 3) {
+    return 2; // Stage 2: Grainy
+  } else if (deltaMs >= thresholdMs / 3) {
+    return 1; // Stage 1: Faded
+  }
+  return 0; // Stage 0: Healthy
+}
+
 // loop checking the age of all tabs and sending rot signals
 function checkTabDecayLoop() {
   chrome.storage.local.get(["decay_threshold_minutes", "global_enabled"], (settings) => {
@@ -98,7 +112,6 @@ function checkTabDecayLoop() {
     if (!enabled) return;
 
     const threshold_min = settings.decay_threshold_minutes || DEFAULT_DECAY_THRESHOLD_MINUTES;
-    const threshold_ms = threshold_min * 60 * 1000;
 
     chrome.tabs.query({}, (tabs) => {
       tabs.forEach((tab) => {
@@ -117,15 +130,7 @@ function checkTabDecayLoop() {
         }
 
         const delta_ms = Date.now() - tab_timestamps[tab_id_str];
-        let stage = 0;
-
-        if (delta_ms >= threshold_ms) {
-          stage = 3;
-        } else if (delta_ms >= (threshold_ms * 2) / 3) {
-          stage = 2;
-        } else if (delta_ms >= threshold_ms / 3) {
-          stage = 1;
-        }
+        const stage = getDecayStage(delta_ms, threshold_min);
 
         // tell the tab content script to update its visual rot stage
         chrome.tabs.sendMessage(tab.id, { action: "set_rot_stage", stage: stage }, (response) => {
