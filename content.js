@@ -33,6 +33,47 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 
 
+// inject overlay elements to the page DOM
+function injectRotOverlay() {
+  if (document.getElementById("tab-rot-overlay")) {
+    rot_overlay_div = document.getElementById("tab-rot-overlay");
+    return;
+  }
+
+  the_actual_body = document.body || document.getElementsByTagName("body")[0];
+  if (!the_actual_body) return;
+
+  rot_overlay_div = document.createElement("div");
+  rot_overlay_div.id = "tab-rot-overlay";
+
+  // add the grain layer
+  const grain_div = document.createElement("div");
+  grain_div.className = "tab-rot-layer tab-rot-grain";
+  rot_overlay_div.appendChild(grain_div);
+
+  // add the cracks layer
+  const cracks_div = document.createElement("div");
+  cracks_div.className = "tab-rot-layer tab-rot-cracks";
+  rot_overlay_div.appendChild(cracks_div);
+
+  the_actual_body.appendChild(rot_overlay_div);
+  console.log("storage sync successful finally");
+}
+
+// ensure DOM is loaded before injecting
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", injectRotOverlay);
+} else {
+  injectRotOverlay();
+}
+
+
+
+
+
+
+
+
 // placeholder visual update function since we are doing this step by step lmaoo
 function updateVisualsForRotStage() {
   console.log("updating visuals for stage:", current_rot_stage);
