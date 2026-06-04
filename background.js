@@ -91,3 +91,56 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   }
 });
 
+// loop checking the age of all tabs and sending rot signals
+function checkTabDecayLoop() {
+  chrome.storage.local.get(["decay_threshold_minutes", "global_enabled"], (settings) => {
+    const enabled = settings.global_enabled !== false;
+    if (!enabled) return;
+
+    const threshold_min = settings.decay_threshold_minutes || DEFAULT_DECAY_THRESHOLD_MINUTES;
+    const threshold_ms = threshold_min * 60 * 1000;
+
+    chrome.tabs.query({}, (tabs) => {
+      tabs.forEach((tab) => {
+        // skip internal chrome:// pages or blank tabs
+        if (!tab.url || tab.url.startsWith("chrome://") || tab.url.startsWith("edge://")) return;
+
+        const tab_id_str = tab.id.toString();
+        // initialize if not tracked yet
+        if (!tab_timestamps[tab_id_str]) {
+          tab_timestamps[tab_id_str] = Date.now();
+        }
+
+        // if the tab is active, it shouldn't rot (keep updating its timestamp)
+        if (tab.active) {
+          tab_timestamps[tab_id_str] = Date.now();
+        }
+
+        const delta_ms = Date.now() - tab_timestamps[tab_id_str];
+        let stage = 0;
+
+        if (delta_ms >= threshold_ms) {
+          stage = 3;
+        } else if (delta_ms >= (threshold_ms * 2) / 3) {
+          stage = 2;
+        } else if (delta_ms >= threshold_ms / 3) {
+          stage = 1;
+        }
+
+        // tell the tab content script to update its visual rot stage
+        chrome.tabs.sendMessage(tab.id, { action: "set_rot_stage", stage: stage }, (response) => {
+          // ignore error which happens if content script is not loaded yet
+          if (chrome.runtime.lastError) {
+            // content script not ready, that's fine
+          }
+        });
+      });
+      // sync timestamps in case new ones were added
+      saveTimestampsToStorage();
+    });
+  });
+}
+
+// run check every 5 seconds to respond quickly to settings
+setInterval(checkTabDecayLoop, 5000);
+
